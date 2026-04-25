@@ -1,0 +1,85 @@
+// Dynasty Wars Control System - Prisma Schema
+// Compatible with PostgreSQL (production) and SQLite (local dev)
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String       @id @default(cuid())
+  name         String
+  email        String       @unique
+  passwordHash String
+  role         String       @default("JUDGE")
+  createdAt    DateTime     @default(now())
+  updatedAt    DateTime     @updatedAt
+  scores       ScoreEntry[]
+}
+
+model Team {
+  id             String        @id @default(cuid())
+  name           String        @unique
+  house          String
+  dynastySymbol  String        @default("account_balance")
+  influence      Int           @default(0)
+  status         String        @default("ACTIVE")
+  hiddenAgenda   String?
+  agendaStatus   String        @default("HIDDEN")
+  createdAt      DateTime      @default(now())
+  updatedAt      DateTime      @updatedAt
+  scores         ScoreEntry[]
+  eventTargets   EventTarget[]
+}
+
+model ScoreEntry {
+  id           String   @id @default(cuid())
+  teamId       String
+  judgeId      String
+  round        Int
+  strategy     Int      @default(0)
+  argument     Int      @default(0)
+  adaptability Int      @default(0)
+  presence     Int      @default(0)
+  agendaScore  Int      @default(0)
+  submitted    Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  team  Team @relation(fields: [teamId], references: [id])
+  judge User @relation(fields: [judgeId], references: [id])
+
+  @@unique([teamId, judgeId, round])
+}
+
+model GameEvent {
+  id        String       @id @default(cuid())
+  type      String
+  message   String
+  active    Boolean      @default(true)
+  round     Int          @default(1)
+  createdAt DateTime     @default(now())
+  targets   EventTarget[]
+}
+
+model EventTarget {
+  id      String    @id @default(cuid())
+  eventId String
+  teamId  String
+  event   GameEvent @relation(fields: [eventId], references: [id])
+  team    Team      @relation(fields: [teamId], references: [id])
+}
+
+model GameState {
+  id           String    @id @default("global")
+  currentRound Int       @default(1)
+  currentHouse String?
+  displayMode  String    @default("LEADERBOARD")
+  eventActive  Boolean   @default(false)
+  gamePhase    String    @default("SETUP")
+  updatedAt    DateTime  @updatedAt
+}
