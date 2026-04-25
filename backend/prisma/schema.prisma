@@ -1,12 +1,14 @@
-// Dynasty Wars Control System - Prisma Schema
-// Compatible with PostgreSQL (production) and SQLite (local dev)
+// ─── PRODUCTION SCHEMA — PostgreSQL ──────────────────────────────────────────
+// Use this file for Railway / Neon / Supabase deployments.
+// Rename to schema.prisma and delete the SQLite one.
+// Set DATABASE_URL to your PostgreSQL connection string.
 
 generator client {
   provider = "prisma-client-js"
 }
 
 datasource db {
-  provider = "sqlite"
+  provider = "postgresql"
   url      = env("DATABASE_URL")
 }
 
@@ -15,25 +17,51 @@ model User {
   name         String
   email        String       @unique
   passwordHash String
-  role         String       @default("JUDGE")
+  role         Role         @default(JUDGE)
   createdAt    DateTime     @default(now())
   updatedAt    DateTime     @updatedAt
   scores       ScoreEntry[]
 }
 
+enum Role {
+  ADMIN
+  JUDGE
+  DISPLAY
+}
+
 model Team {
   id             String        @id @default(cuid())
   name           String        @unique
-  house          String
+  house          House
   dynastySymbol  String        @default("account_balance")
   influence      Int           @default(0)
-  status         String        @default("ACTIVE")
+  status         TeamStatus    @default(ACTIVE)
   hiddenAgenda   String?
-  agendaStatus   String        @default("HIDDEN")
+  agendaStatus   AgendaStatus  @default(HIDDEN)
   createdAt      DateTime      @default(now())
-  updatedAt      DateTime      @updatedAt
+  updatedAt      DateTime     @updatedAt
   scores         ScoreEntry[]
   eventTargets   EventTarget[]
+}
+
+enum House {
+  A
+  B
+  C
+  D
+}
+
+enum TeamStatus {
+  ACTIVE
+  ELIMINATED
+  FINALIST
+}
+
+enum AgendaStatus {
+  HIDDEN
+  PARTIAL
+  COMPLETE
+  FAILED
 }
 
 model ScoreEntry {
@@ -57,13 +85,19 @@ model ScoreEntry {
 }
 
 model GameEvent {
-  id        String       @id @default(cuid())
-  type      String
+  id        String        @id @default(cuid())
+  type      EventType
   message   String
-  active    Boolean      @default(true)
-  round     Int          @default(1)
-  createdAt DateTime     @default(now())
+  active    Boolean       @default(true)
+  round     Int           @default(1)
+  createdAt DateTime      @default(now())
   targets   EventTarget[]
+}
+
+enum EventType {
+  RAVEN
+  CRISIS
+  POWER
 }
 
 model EventTarget {
@@ -75,11 +109,28 @@ model EventTarget {
 }
 
 model GameState {
-  id           String    @id @default("global")
-  currentRound Int       @default(1)
-  currentHouse String?
-  displayMode  String    @default("LEADERBOARD")
-  eventActive  Boolean   @default(false)
-  gamePhase    String    @default("SETUP")
-  updatedAt    DateTime  @updatedAt
+  id           String      @id @default("global")
+  currentRound Int         @default(1)
+  currentHouse House?
+  displayMode  DisplayMode @default(LEADERBOARD)
+  eventActive  Boolean     @default(false)
+  gamePhase    GamePhase   @default(SETUP)
+  updatedAt    DateTime    @updatedAt
 }
+
+enum DisplayMode {
+  LEADERBOARD
+  EVENT
+  HOUSE_VIEW
+  FINAL_ROUND
+  CRISIS
+}
+
+enum GamePhase {
+  SETUP
+  ROUND_1
+  ROUND_2
+  FINAL
+  ENDED
+}
+
