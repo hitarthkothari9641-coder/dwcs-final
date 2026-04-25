@@ -1,7 +1,9 @@
 // Socket.IO singleton — safe to call from any 'use client' component
 import { io, Socket } from 'socket.io-client';
 
-const WS_URL = process.env.NEXT_PUBLIC_WS_URL || 'http://localhost:4000';
+const WS_URL =
+  process.env.NEXT_PUBLIC_WS_URL ||
+  (process.env.NODE_ENV === 'development' ? 'http://localhost:4000' : '');
 
 let _socket: Socket | null = null;
 let _currentToken: string | undefined;
@@ -20,7 +22,8 @@ export function getSocket(token?: string): Socket {
 
   if (!_socket) {
     _currentToken = token;
-    _socket = io(WS_URL, {
+    const socketUrl = WS_URL || (typeof window !== 'undefined' ? window.location.origin : '');
+    _socket = io(socketUrl, {
       auth: token ? { token } : {},
       reconnection: true,
       reconnectionAttempts: Infinity,
